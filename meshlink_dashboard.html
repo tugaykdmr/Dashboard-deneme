@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MeshLink – IoT Monitoring Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1D9E75;
+  --green-dark: #0F6E56;
+  --green-light: #E8F7F2;
+  --green-mid: #A8DDC9;
+  --amber: #F59E0B;
+  --amber-light: #FEF3C7;
+  --red: #EF4444;
+  --red-light: #FEE2E2;
+  --orange: #F97316;
+  --orange-light: #FFEDD5;
+  --blue: #3B82F6;
+  --blue-light: #EFF6FF;
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+  --bg: #F5F7F6;
+  --surface: #FFFFFF;
+  --border: #E5E7EB;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 4px 12px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--gray-800);
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+/* ───── NAVBAR ───── */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--gray-900);
+  flex: 1;
+}
+
+.navbar-logo .logo-icon {
+  width: 28px; height: 28px;
+  background: var(--green);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.navbar-logo .logo-icon svg { width: 16px; height: 16px; fill: white; }
+.navbar-logo span { letter-spacing: -0.3px; }
+.navbar-logo .logo-sub { font-weight: 400; color: var(--gray-500); font-size: 12px; margin-left: 2px; }
+
+.mode-toggle {
+  display: flex;
+  background: var(--gray-100);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.mode-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-500);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.mode-btn.active {
+  background: var(--surface);
+  color: var(--gray-900);
+  box-shadow: var(--shadow-sm);
+}
+
+.mode-btn svg { width: 14px; height: 14px; }
+
+.navbar-clock {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-dot {
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.2); }
+}
+
+.clock-time {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+/* ───── MAIN CONTENT ───── */
+.main {
+  padding: 20px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* ───── SITE HEADER ───── */
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.site-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.wind-only .site-icon { background: var(--green-light); }
+.solar-only .site-icon { background: var(--amber-light); }
+
+.site-icon svg { width: 22px; height: 22px; }
+
+.site-title h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gray-900);
+  letter-spacing: -0.3px;
+}
+
+.site-title p {
+  font-size: 13px;
+  color: var(--gray-500);
+  margin-top: 1px;
+}
+
+.compliance-badge {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green-light);
+  color: var(--green-dark);
+  border: 1px solid var(--green-mid);
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.compliance-badge svg { width: 12px; height: 12px; }
+
+/* ───── KPI CARDS ───── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s;
+}
+
+.kpi-card:hover { box-shadow: var(--shadow); }
+
+.kpi-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kpi-label svg { width: 13px; height: 13px; }
+
+.kpi-value {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--gray-900);
+  line-height: 1;
+}
+
+.kpi-value .unit {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--gray-500);
+  margin-left: 3px;
+}
+
+.kpi-trend {
+  font-size: 11.5px;
+  color: var(--gray-400);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kpi-trend.up { color: var(--green); }
+.kpi-trend.down { color: var(--red); }
+.kpi-trend.warn { color: var(--orange); }
+
+/* ───── MAIN GRID ───── */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-800);
+  flex: 1;
+}
+
+.card-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--gray-100);
+  color: var(--gray-500);
+}
+
+.card-badge.green { background: var(--green-light); color: var(--green-dark); }
+.card-badge.amber { background: var(--amber-light); color: #92400E; }
+
+.card-body { padding: 14px; }
+
+/* ───── MAP ───── */
+.map-container {
+  position: relative;
+  height: 260px;
+  background:
+    linear-gradient(rgba(29,158,117,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29,158,117,0.04) 1px, transparent 1px),
+    #F0F7F4;
+  background-size: 28px 28px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.map-roads {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+}
+
+.gateway-tag {
+  position: absolute;
+  top: 10px; right: 10px;
+  background: var(--gray-800);
+  color: white;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+}
+
+.gateway-tag .gtw-dot {
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+.turbine-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 10;
+  transition: transform 0.15s;
+}
+
+.turbine-marker:hover { transform: translate(-50%, -50%) scale(1.15); }
+
+.turbine-marker .marker-body {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid white;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  transition: all 0.2s;
+}
+
+.turbine-marker[data-status="online"] .marker-body { background: var(--green); }
+.turbine-marker[data-status="warning"] .marker-body { background: var(--orange); animation: warnPulse 1.5s infinite; }
+.turbine-marker[data-status="offline"] .marker-body { background: var(--red); }
+
+@keyframes warnPulse {
+  0%, 100% { box-shadow: 0 2px 8px rgba(249,115,22,0.3); }
+  50% { box-shadow: 0 2px 16px rgba(249,115,22,0.6); }
+}
+
+.turbine-marker .marker-label {
+  position: absolute;
+  top: 34px;
+  left: 50%; transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  color: var(--gray-700);
+  white-space: nowrap;
+  background: rgba(255,255,255,0.9);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* Solar field map */
+.solar-field {
+  position: relative;
+  height: 260px;
+  background:
+    linear-gradient(rgba(245,158,11,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,158,11,0.04) 1px, transparent 1px),
+    #FEFDF8;
+  background-size: 28px 28px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  width: 100%;
+}
+
+.panel-cell {
+  height: 24px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #1D4ED8 0%, #3B82F6 50%, #60A5FA 100%);
+  border: 1px solid rgba(59,130,246,0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-cell::after {
+  content: '';
+  position: absolute;
+  top: 30%; left: 0; right: 0;
+  height: 1px;
+  background: rgba(255,255,255,0.2);
+}
+
+.panel-cell.offline { background: linear-gradient(135deg, #6B7280, #9CA3AF); border-color: rgba(107,114,128,0.3); }
+
+.inverter-row-map {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.inv-marker {
+  width: 36px; height: 20px;
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1.5px solid rgba(255,255,255,0.4);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+}
+
+.inv-marker.online { background: var(--amber); }
+.inv-marker.warning { background: var(--orange); }
+.inv-marker.offline { background: var(--red); }
+.inv-marker:hover { transform: scale(1.1); }
+
+/* ───── CHART ───── */
+.chart-wrap {
+  height: 160px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 8px 0 0;
+}
+
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  transition: opacity 0.2s;
+  cursor: pointer;
+  min-height: 2px;
+}
+
+.bar:hover { opacity: 0.8; }
+.bar.wind-bar { background: var(--green); }
+.bar.solar-bar { background: var(--amber); }
+.bar.today { opacity: 1; }
+.bar.today.wind-bar { background: var(--green-dark); }
+.bar.today.solar-bar { background: #D97706; }
+
+.bar-label {
+  font-family: var(--mono);
+  font-size: 7px;
+  color: var(--gray-400);
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--gray-400);
+}
+
+/* ───── NODE LIST ───── */
+.node-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.node-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--gray-50);
+}
+
+.node-card:hover { border-color: var(--green); background: var(--green-light); }
+.node-card.selected { border-color: var(--green); background: var(--green-light); box-shadow: 0 0 0 3px rgba(29,158,117,0.12); }
+
+.node-card.warning { border-color: var(--orange); background: var(--orange-light); }
+.node-card.warning:hover { border-color: var(--orange); }
+.node-card.warning.selected { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
+
+.node-card.offline { border-color: var(--red); background: var(--red-light); opacity: 0.8; }
+
+.node-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.node-id {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.online { background: var(--green); }
+.status-dot.warning { background: var(--orange); animation: warnPulse2 1.5s infinite; }
+.status-dot.offline { background: var(--red); }
+
+@keyframes warnPulse2 {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,0.4); }
+  50% { box-shadow: 0 0 0 4px rgba(249,115,22,0); }
+}
+
+.node-metric {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-900);
+  line-height: 1;
+}
+
+.node-subs {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--gray-500);
+}
+
+.node-fill {
+  height: 3px;
+  background: var(--gray-200);
+  border-radius: 2px;
+  margin-top: 7px;
+  overflow: hidden;
+}
+
+.node-fill-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s;
+}
+
+.online .node-fill-bar { background: var(--green); }
+.warning .node-fill-bar { background: var(--orange); }
+.offline .node-fill-bar { background: var(--red); }
+
+/* ───── DETAIL PANEL ───── */
+.detail-panel {
+  background: var(--gray-50);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.detail-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-800);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metric-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+
+.metric-box-label {
+  font-size: 10.5px;
+  color: var(--gray-500);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.metric-box-value {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+
+.metric-box-unit {
+  font-size: 10px;
+  color: var(--gray-400);
+  margin-left: 2px;
+}
+
+.mini-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 60px;
+}
+
+.mini-bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  transition: all 0.3s;
+  min-height: 3px;
+}
+
+.mini-bar.green { background: var(--green); }
+.mini-bar.amber { background: var(--amber); }
+
+/* ───── INVERTER LIST (solar) ───── */
+.inverter-list { display: flex; flex-direction: column; gap: 6px; }
+
+.inv-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--gray-50);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.inv-row:hover { border-color: var(--amber); background: var(--amber-light); }
+.inv-row.selected { border-color: var(--amber); background: var(--amber-light); box-shadow: 0 0 0 3px rgba(245,158,11,0.1); }
+.inv-row.low { border-color: var(--orange); }
+
+.inv-row-id {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-800);
+  min-width: 50px;
+}
+
+.modbus-tag {
+  font-size: 9.5px;
+  font-weight: 500;
+  background: var(--gray-100);
+  color: var(--gray-500);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--mono);
+}
+
+.inv-temp {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--gray-600);
+}
+
+.inv-progress {
+  flex: 1;
+  height: 6px;
+  background: var(--gray-200);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.inv-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s;
+}
+
+.inv-progress-bar.normal { background: var(--amber); }
+.inv-progress-bar.low { background: var(--orange); }
+
+.inv-mw {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-900);
+  min-width: 45px;
+  text-align: right;
+}
+
+/* ───── EFFICIENCY / PR RING ───── */
+.efficiency-card {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.ring-wrap { position: relative; width: 90px; height: 90px; flex-shrink: 0; }
+
+.ring-wrap svg { width: 90px; height: 90px; transform: rotate(-90deg); }
+
+.ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gray-900);
+  line-height: 1;
+}
+
+.ring-value span { font-size: 10px; color: var(--gray-500); font-weight: 400; }
+
+.weather-rows { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+.weather-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 12px;
+}
+
+.weather-row:last-child { border-bottom: none; }
+.weather-row-label { color: var(--gray-500); display: flex; align-items: center; gap: 5px; }
+.weather-row-value { font-family: var(--mono); font-weight: 600; color: var(--gray-800); }
+
+/* ───── BOTTOM GRID ───── */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+/* ───── TABLE ───── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 1px solid var(--gray-100);
+  background: var(--gray-50);
+}
+
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-700);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--gray-50); }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  font-weight: 500;
+  font-family: var(--sans);
+}
+
+.status-badge::before {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-badge.online { background: var(--green-light); color: var(--green-dark); }
+.status-badge.online::before { background: var(--green); }
+.status-badge.warning { background: var(--orange-light); color: #9A3412; }
+.status-badge.warning::before { background: var(--orange); }
+.status-badge.offline { background: var(--red-light); color: #991B1B; }
+.status-badge.offline::before { background: var(--red); }
+
+/* ───── EVENT LOG ───── */
+.event-list { display: flex; flex-direction: column; gap: 0; }
+
+.event-item {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--gray-100);
+  align-items: flex-start;
+}
+
+.event-item:last-child { border-bottom: none; }
+
+.event-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.event-dot.green { background: var(--green); }
+.event-dot.orange { background: var(--orange); }
+.event-dot.red { background: var(--red); }
+.event-dot.blue { background: var(--blue); }
+.event-dot.gray { background: var(--gray-400); }
+
+.event-content { flex: 1; min-width: 0; }
+.event-msg { font-size: 12px; color: var(--gray-700); line-height: 1.4; }
+.event-time {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+
+/* ───── NETWORK STATUS ───── */
+.net-rows { display: flex; flex-direction: column; gap: 0; }
+
+.net-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: 12px;
+}
+
+.net-row:last-child { border-bottom: none; }
+
+.net-label {
+  color: var(--gray-500);
+  display: flex; align-items: center; gap: 5px;
+}
+
+.net-value {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.net-value.green { color: var(--green); }
+.net-value.orange { color: var(--orange); }
+.net-value.red { color: var(--red); }
+
+.signal-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.signal-bars div {
+  width: 4px;
+  border-radius: 1px;
+  background: var(--gray-200);
+}
+
+.signal-bars div.active { background: var(--green); }
+.signal-bars div:nth-child(1) { height: 4px; }
+.signal-bars div:nth-child(2) { height: 7px; }
+.signal-bars div:nth-child(3) { height: 10px; }
+.signal-bars div:nth-child(4) { height: 14px; }
+
+/* ───── MODE VISIBILITY ───── */
+body.wind .solar-only { display: none !important; }
+body.solar .wind-only { display: none !important; }
+
+/* ───── SCROLLBARS ───── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+
+/* ───── RESPONSIVE ───── */
+@media (max-width: 1200px) {
+  .kpi-row { grid-template-columns: repeat(5, 1fr); }
+  .bottom-grid { grid-template-columns: 1fr 1fr; }
+  .bottom-grid .card:last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .main-grid { grid-template-columns: 1fr; }
+  .kpi-row { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .main { padding: 12px; }
+  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  .bottom-grid { grid-template-columns: 1fr; }
+  .navbar { padding: 0 12px; }
+  .mode-btn { padding: 5px 10px; font-size: 12px; }
+  .navbar-logo .logo-sub { display: none; }
+  .node-grid { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body class="wind">
+
+<!-- ───── NAVBAR ───── -->
+<nav class="navbar">
+  <div class="navbar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+    </div>
+    <span>MeshLink</span>
+    <span class="logo-sub">IoT Monitor v2.4</span>
+  </div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="windBtn" onclick="setMode('wind')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+      Rüzgar RES
+    </button>
+    <button class="mode-btn" id="solarBtn" onclick="setMode('solar')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Güneş GES
+    </button>
+  </div>
+  <div class="navbar-clock">
+    <div class="live-dot"></div>
+    <div class="clock-time" id="clockEl">--:--:--</div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WIND MODE
+════════════════════════════════════════════════════════════ -->
+<div class="wind-only">
+<div class="main">
+
+  <!-- Site Header -->
+  <div class="site-header">
+    <div class="site-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+    </div>
+    <div class="site-title">
+      <h1>Ege Rüzgar RES – Saha A</h1>
+      <p>İzmir / Karaburun Yarımadası · 10 Türbin · 30 MW Kurulu Güç</p>
+    </div>
+    <div class="compliance-badge">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      TEİAŞ UYUMLU
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>
+        Toplam Güç
+      </div>
+      <div class="kpi-value" id="w-kpi-power">--<span class="unit">MW</span></div>
+      <div class="kpi-trend up" id="w-kpi-power-trend">↑ Rüzgar artıyor</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+        Aktif Türbin
+      </div>
+      <div class="kpi-value" id="w-kpi-active">--<span class="unit">/ 10</span></div>
+      <div class="kpi-trend" id="w-kpi-active-trend">1 uyarı, 1 çevrimdışı</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+        Ort. Rüzgar Hızı
+      </div>
+      <div class="kpi-value" id="w-kpi-wind">--<span class="unit">m/s</span></div>
+      <div class="kpi-trend up" id="w-kpi-wind-trend">↑ +0.3 son saatte</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Mesh Gecikmesi
+      </div>
+      <div class="kpi-value" id="w-kpi-latency">--<span class="unit">ms</span></div>
+      <div class="kpi-trend" id="w-kpi-latency-trend">Tüm düğümler erişilebilir</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Uyarılar
+      </div>
+      <div class="kpi-value warn" id="w-kpi-warn" style="color:var(--orange)">--</div>
+      <div class="kpi-trend warn" id="w-kpi-warn-trend">T-04 titreşim yüksek</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- LEFT: Map + Monthly Chart -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Saha Haritası</div>
+          <div class="card-badge green">GPS Aktif</div>
+        </div>
+        <div class="card-body">
+          <div class="map-container" id="windMap">
+            <svg class="map-roads" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path d="M10,90 Q30,70 50,50 Q70,30 90,10" stroke="rgba(29,158,117,0.12)" stroke-width="1.5" fill="none"/>
+              <path d="M5,60 Q25,55 50,50 Q75,45 95,40" stroke="rgba(29,158,117,0.08)" stroke-width="1" fill="none"/>
+              <path d="M20,5 Q35,30 45,55 Q55,75 60,95" stroke="rgba(29,158,117,0.08)" stroke-width="1" fill="none"/>
+            </svg>
+            <div class="gateway-tag"><div class="gtw-dot"></div>GTW-001</div>
+            <!-- Turbine markers placed by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Aylık Üretim Profili</div>
+          <div class="card-badge">Son 30 Gün</div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" id="w-monthly-chart"></div>
+          <div class="chart-axis">
+            <span>1 Nis</span><span>8 Nis</span><span>15 Nis</span><span>22 Nis</span><span>30 Nis</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Node List + Detail -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Türbin Düğümleri</div>
+          <div class="card-badge" id="w-node-count">8 Çevrimiçi · 1 Uyarı · 1 Çevrimdışı</div>
+        </div>
+        <div class="card-body">
+          <div class="node-grid" id="w-node-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Türbin Detayı</div>
+          <div class="card-badge green" id="w-detail-badge">T-01 Seçili</div>
+        </div>
+        <div class="card-body">
+          <div class="detail-panel" id="w-detail-panel">
+            <div class="detail-title" id="w-detail-title">
+              <div class="status-dot online" id="w-detail-dot"></div>
+              Türbin T-01 – Çevrimiçi
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-box-label">Anlık Güç</div>
+                <div class="metric-box-value"><span id="w-d-power">2.9</span><span class="metric-box-unit">MW</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-box-label">Rüzgar Hızı</div>
+                <div class="metric-box-value"><span id="w-d-wind">8.4</span><span class="metric-box-unit">m/s</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-box-label">Titreşim</div>
+                <div class="metric-box-value"><span id="w-d-vib">0.8</span><span class="metric-box-unit">mm/s</span></div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-box-label">Nacelle Sıcaklığı</div>
+                <div class="metric-box-value"><span id="w-d-temp">42</span><span class="metric-box-unit">°C</span></div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-bottom:6px;">Son 6 saat üretim</div>
+            <div class="mini-chart" id="w-mini-chart"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Türbin Özet Tablosu</div>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Güç</th>
+              <th>Rüzgar</th>
+              <th>Titreşim</th>
+              <th>Durum</th>
+            </tr>
+          </thead>
+          <tbody id="w-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Events -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Olay Günlüğü</div>
+        <div class="card-badge">Canlı</div>
+      </div>
+      <div class="card-body">
+        <div class="event-list" id="w-event-list"></div>
+      </div>
+    </div>
+
+    <!-- Network -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ağ Durumu</div>
+        <div class="card-badge green">LoRa Mesh</div>
+      </div>
+      <div class="card-body">
+        <div class="net-rows" id="w-net-rows"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SOLAR MODE
+════════════════════════════════════════════════════════════ -->
+<div class="solar-only">
+<div class="main">
+
+  <!-- Site Header -->
+  <div class="site-header">
+    <div class="site-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    </div>
+    <div class="site-title">
+      <h1>Manisa Güneş GES – Saha B</h1>
+      <p>Manisa / Akhisar · 6 İnvertör · 2.4 MWp Kurulu Güç</p>
+    </div>
+    <div class="compliance-badge" style="background:var(--amber-light);color:#92400E;border-color:#FCD34D;">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      EPDK UYUMLU
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51L12.96 17C11 21 11 21 11 21z"/></svg>
+        Anlık Güç
+      </div>
+      <div class="kpi-value" id="s-kpi-power">--<span class="unit">MW</span></div>
+      <div class="kpi-trend up" id="s-kpi-power-trend">↑ Zirve saatler</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Günlük Toplam
+      </div>
+      <div class="kpi-value" id="s-kpi-daily">--<span class="unit">MWh</span></div>
+      <div class="kpi-trend up" id="s-kpi-daily-trend">↑ Hedefin %94'ü</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        Işınım
+      </div>
+      <div class="kpi-value" id="s-kpi-irr">--<span class="unit">W/m²</span></div>
+      <div class="kpi-trend" id="s-kpi-irr-trend">Bulut yok</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Performans Oranı
+      </div>
+      <div class="kpi-value" id="s-kpi-pr">--<span class="unit">%</span></div>
+      <div class="kpi-trend up" id="s-kpi-pr-trend">↑ Hedef üzeri</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg>
+        Aktif İnvertör
+      </div>
+      <div class="kpi-value" id="s-kpi-inv">--<span class="unit">/ 6</span></div>
+      <div class="kpi-trend warn">INV-06 düşük üretim</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+    <!-- LEFT -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Panel Saha Haritası</div>
+          <div class="card-badge amber">GPS Aktif</div>
+        </div>
+        <div class="card-body">
+          <div class="solar-field" id="solarMap">
+            <div class="gateway-tag" style="position:absolute;top:10px;right:10px;"><div class="gtw-dot"></div>GTW-SOL</div>
+            <div style="font-size:10px;color:var(--gray-500);font-weight:500;margin-bottom:4px;align-self:flex-start;">Panel Dizisi (3×6 = 18 Blok)</div>
+            <div class="panel-grid" id="panelGrid"></div>
+            <div style="font-size:10px;color:var(--gray-500);font-weight:500;margin-top:8px;margin-bottom:4px;align-self:flex-start;">İnvertörler</div>
+            <div class="inverter-row-map" id="invMapRow"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Günlük Üretim Profili</div>
+          <div class="card-badge">Saatlik · Bugün</div>
+        </div>
+        <div class="card-body">
+          <div class="chart-wrap" id="s-daily-chart"></div>
+          <div class="chart-axis">
+            <span>06:00</span><span>09:00</span><span>12:00</span><span>15:00</span><span>19:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">İnvertör Listesi</div>
+          <div class="card-badge amber">Modbus RTU</div>
+        </div>
+        <div class="card-body">
+          <div class="inverter-list" id="s-inv-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Verimlilik & Hava Durumu</div>
+          <div class="card-badge" id="s-detail-badge">INV-01 Seçili</div>
+        </div>
+        <div class="card-body">
+          <div class="efficiency-card">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="36" fill="none" stroke="#E5E7EB" stroke-width="8"/>
+                <circle cx="45" cy="45" r="36" fill="none" stroke="#F59E0B" stroke-width="8"
+                  stroke-dasharray="226.2"
+                  stroke-dashoffset="0"
+                  stroke-linecap="round"
+                  id="prRing"/>
+              </svg>
+              <div class="ring-value"><span id="prVal">--</span><span>PR %</span></div>
+            </div>
+            <div class="weather-rows" id="weatherRows">
+              <div class="weather-row">
+                <div class="weather-row-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                  Panel Sıcaklığı
+                </div>
+                <div class="weather-row-value" id="s-paneltemp">-- °C</div>
+              </div>
+              <div class="weather-row">
+                <div class="weather-row-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+                  Ortam Sıcaklığı
+                </div>
+                <div class="weather-row-value" id="s-ambtemp">-- °C</div>
+              </div>
+              <div class="weather-row">
+                <div class="weather-row-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42"/></svg>
+                  Işınım
+                </div>
+                <div class="weather-row-value" id="s-irr2">-- W/m²</div>
+              </div>
+              <div class="weather-row">
+                <div class="weather-row-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M22 12h-6M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/></svg>
+                  Nem
+                </div>
+                <div class="weather-row-value" id="s-hum">-- %</div>
+              </div>
+              <div class="weather-row">
+                <div class="weather-row-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                  Rüzgar
+                </div>
+                <div class="weather-row-value" id="s-wind2">-- m/s</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-header"><div class="card-title">İnvertör Özet Tablosu</div></div>
+      <div class="card-body" style="padding:0;">
+        <table class="data-table">
+          <thead>
+            <tr><th>ID</th><th>Güç</th><th>Verim</th><th>Sıcaklık</th><th>Durum</th></tr>
+          </thead>
+          <tbody id="s-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Olay Günlüğü</div>
+        <div class="card-badge">Canlı</div>
+      </div>
+      <div class="card-body">
+        <div class="event-list" id="s-event-list"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ağ Durumu</div>
+        <div class="card-badge amber">RS-485 Mesh</div>
+      </div>
+      <div class="card-body">
+        <div class="net-rows" id="s-net-rows"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  DATA MODEL
+// ════════════════════════════════════════════════
+
+const turbines = [
+  { id:'T-01', status:'online',  power:2.9,  wind:8.4,  vib:0.8,  temp:42 },
+  { id:'T-02', status:'online',  power:3.1,  wind:9.1,  vib:0.6,  temp:44 },
+  { id:'T-03', status:'online',  power:2.7,  wind:7.8,  vib:0.9,  temp:41 },
+  { id:'T-04', status:'warning', power:1.4,  wind:8.6,  vib:3.4,  temp:56 },
+  { id:'T-05', status:'online',  power:3.0,  wind:8.9,  vib:0.7,  temp:43 },
+  { id:'T-06', status:'online',  power:2.8,  wind:8.2,  vib:0.8,  temp:42 },
+  { id:'T-07', status:'online',  power:3.2,  wind:9.3,  vib:0.5,  temp:45 },
+  { id:'T-08', status:'online',  power:2.6,  wind:7.6,  vib:1.0,  temp:40 },
+  { id:'T-09', status:'online',  power:3.0,  wind:8.7,  vib:0.7,  temp:43 },
+  { id:'T-10', status:'offline', power:0,    wind:0,    vib:0,    temp:22 },
+];
+
+const turbinePositions = [
+  { left:'15%', top:'20%' },
+  { left:'30%', top:'15%' },
+  { left:'48%', top:'12%' },
+  { left:'65%', top:'18%' },
+  { left:'78%', top:'28%' },
+  { left:'20%', top:'45%' },
+  { left:'38%', top:'40%' },
+  { left:'55%', top:'48%' },
+  { left:'72%', top:'55%' },
+  { left:'35%', top:'68%' },
+];
+
+const inverters = [
+  { id:'INV-01', status:'online',  temp:48, pct:87, mw:0.39 },
+  { id:'INV-02', status:'online',  temp:51, pct:82, mw:0.37 },
+  { id:'INV-03', status:'online',  temp:46, pct:91, mw:0.41 },
+  { id:'INV-04', status:'online',  temp:53, pct:78, mw:0.35 },
+  { id:'INV-05', status:'online',  temp:49, pct:85, mw:0.38 },
+  { id:'INV-06', status:'warning', temp:62, pct:48, mw:0.18 },
+];
+
+const windEvents = [
+  { color:'orange', msg:'T-04 titreşim eşiği aşıldı (3.4 mm/s)', time:'14:23:07' },
+  { color:'green',  msg:'T-07 yeniden çevrimiçi oldu', time:'13:55:41' },
+  { color:'red',    msg:'T-10 bağlantısı kesildi', time:'12:18:22' },
+  { color:'blue',   msg:'GTW-001 yazılım güncellemesi tamamlandı', time:'11:40:05' },
+  { color:'orange', msg:'T-04 bakım uyarısı oluşturuldu', time:'10:31:50' },
+  { color:'gray',   msg:'Periyodik mesh ağ senkronizasyonu', time:'09:00:00' },
+];
+
+const solarEvents = [
+  { color:'orange', msg:'INV-06 verim %48 – düşük üretim uyarısı', time:'14:20:33' },
+  { color:'green',  msg:'Sabah üretimi başladı – tüm invertörler aktif', time:'06:12:04' },
+  { color:'blue',   msg:'EPDK veri raporlaması gönderildi', time:'14:00:00' },
+  { color:'green',  msg:'Günlük pik güce ulaşıldı: 2.18 MW', time:'12:47:19' },
+  { color:'gray',   msg:'INV-03 Modbus RTU senkronizasyonu', time:'11:00:00' },
+  { color:'orange', msg:'INV-06 sıcaklık yüksek (62°C)', time:'10:55:44' },
+];
+
+// ════════════════════════════════════════════════
+//  MODE SWITCH
+// ════════════════════════════════════════════════
+
+function setMode(mode) {
+  document.body.className = mode;
+  document.getElementById('windBtn').classList.toggle('active', mode === 'wind');
+  document.getElementById('solarBtn').classList.toggle('active', mode === 'solar');
+}
+
+// ════════════════════════════════════════════════
+//  CLOCK
+// ════════════════════════════════════════════════
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockEl').textContent =
+    now.toLocaleTimeString('tr-TR', { hour12: false });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ════════════════════════════════════════════════
+//  WIND: INIT
+// ════════════════════════════════════════════════
+
+let selectedTurbine = 0;
+
+function initWindMap() {
+  const map = document.getElementById('windMap');
+  turbines.forEach((t, i) => {
+    const pos = turbinePositions[i];
+    const el = document.createElement('div');
+    el.className = 'turbine-marker';
+    el.setAttribute('data-status', t.status);
+    el.setAttribute('data-index', i);
+    el.style.left = pos.left;
+    el.style.top = pos.top;
+    el.innerHTML = `<div class="marker-body">${t.id}</div><div class="marker-label">${t.id}</div>`;
+    el.addEventListener('click', () => selectTurbine(i));
+    map.appendChild(el);
+  });
+}
+
+function initWindNodeGrid() {
+  const grid = document.getElementById('w-node-grid');
+  grid.innerHTML = '';
+  turbines.forEach((t, i) => {
+    const pct = t.status === 'offline' ? 0 : Math.round((t.power / 3.5) * 100);
+    const card = document.createElement('div');
+    card.className = `node-card ${t.status}`;
+    card.id = `wnode-${i}`;
+    card.innerHTML = `
+      <div class="node-header">
+        <div class="node-id">${t.id}</div>
+        <div class="status-dot ${t.status}"></div>
+      </div>
+      <div class="node-metric">${t.status === 'offline' ? '—' : t.power.toFixed(1)}<span style="font-size:10px;color:var(--gray-500);margin-left:2px;">MW</span></div>
+      <div class="node-subs">
+        <span>${t.status === 'offline' ? '— m/s' : t.wind.toFixed(1) + ' m/s'}</span>
+        <span>${t.status === 'offline' ? '—' : t.vib.toFixed(1) + ' mm/s'}</span>
+      </div>
+      <div class="node-fill"><div class="node-fill-bar" style="width:${pct}%"></div></div>
+    `;
+    card.addEventListener('click', () => selectTurbine(i));
+    grid.appendChild(card);
+  });
+  selectTurbine(0);
+}
+
+function selectTurbine(i) {
+  selectedTurbine = i;
+  const t = turbines[i];
+  document.querySelectorAll('.node-card').forEach((c, ci) => {
+    c.classList.toggle('selected', ci === i);
+  });
+  document.getElementById('w-detail-badge').textContent = `${t.id} Seçili`;
+  const dot = document.getElementById('w-detail-dot');
+  dot.className = `status-dot ${t.status}`;
+  const statusText = { online: 'Çevrimiçi', warning: 'Uyarı', offline: 'Çevrimdışı' }[t.status];
+  document.getElementById('w-detail-title').innerHTML =
+    `<div class="status-dot ${t.status}" id="w-detail-dot"></div>${t.id} – ${statusText}`;
+  document.getElementById('w-d-power').textContent = t.status === 'offline' ? '0.0' : t.power.toFixed(1);
+  document.getElementById('w-d-wind').textContent  = t.status === 'offline' ? '0.0' : t.wind.toFixed(1);
+  document.getElementById('w-d-vib').textContent   = t.status === 'offline' ? '0.0' : t.vib.toFixed(1);
+  document.getElementById('w-d-temp').textContent  = t.status === 'offline' ? '--' : t.temp;
+  renderMiniChart('w-mini-chart', 'green', t.status === 'offline');
+}
+
+function renderMiniChart(id, color, isOffline) {
+  const el = document.getElementById(id);
+  const hours = 6;
+  el.innerHTML = '';
+  const max = isOffline ? 0 : 3.5;
+  for (let h = 0; h < hours; h++) {
+    const val = isOffline ? 0 : (Math.random() * 1.5 + 1.8);
+    const pct = max > 0 ? (val / max) * 100 : 0;
+    const bar = document.createElement('div');
+    bar.className = `mini-bar ${color}`;
+    bar.style.height = pct + '%';
+    bar.style.opacity = h === hours - 1 ? '1' : '0.6';
+    el.appendChild(bar);
+  }
+}
+
+function initWindMonthlyChart() {
+  const el = document.getElementById('w-monthly-chart');
+  el.innerHTML = '';
+  const vals = Array.from({ length: 30 }, (_, i) => {
+    const base = 55 + Math.random() * 40;
+    return i === 29 ? base * 0.35 : base;
+  });
+  const max = Math.max(...vals);
+  vals.forEach((v, i) => {
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const bar = document.createElement('div');
+    bar.className = `bar wind-bar${i === 29 ? ' today' : ''}`;
+    bar.style.height = ((v / max) * 100) + '%';
+    bar.title = `${v.toFixed(0)} MWh`;
+    col.appendChild(bar);
+    el.appendChild(col);
+  });
+}
+
+function initWindTable() {
+  const tbody = document.getElementById('w-table-body');
+  tbody.innerHTML = '';
+  turbines.forEach(t => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${t.id}</td>
+      <td>${t.status === 'offline' ? '—' : t.power.toFixed(1) + ' MW'}</td>
+      <td>${t.status === 'offline' ? '—' : t.wind.toFixed(1) + ' m/s'}</td>
+      <td style="${t.vib > 2 ? 'color:var(--orange);font-weight:600;' : ''}">${t.status === 'offline' ? '—' : t.vib.toFixed(1) + ' mm/s'}</td>
+      <td><span class="status-badge ${t.status}">${{ online:'Çevrimiçi', warning:'Uyarı', offline:'Çevrimdışı' }[t.status]}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function initWindEvents() {
+  const el = document.getElementById('w-event-list');
+  el.innerHTML = '';
+  windEvents.forEach(ev => {
+    el.innerHTML += `
+      <div class="event-item">
+        <div class="event-dot ${ev.color}"></div>
+        <div class="event-content">
+          <div class="event-msg">${ev.msg}</div>
+          <div class="event-time">${ev.time}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function initWindNet() {
+  const el = document.getElementById('w-net-rows');
+  el.innerHTML = `
+    <div class="net-row">
+      <div class="net-label">Gateway</div>
+      <div class="net-value green">GTW-001 ● Aktif</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Topoloji</div>
+      <div class="net-value">Mesh / Star</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Frekans</div>
+      <div class="net-value">868.1 MHz</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">RSSI</div>
+      <div class="net-value">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="signal-bars">
+            <div class="active"></div><div class="active"></div><div class="active"></div><div></div>
+          </div>
+          -71 dBm
+        </div>
+      </div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Paket Kaybı</div>
+      <div class="net-value green">0.3%</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Uptime</div>
+      <div class="net-value">99.82%</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">TEİAŞ Senkron</div>
+      <div class="net-value green">● Bağlı</div>
+    </div>
+  `;
+}
+
+function initWindKPIs() {
+  const activeTurbines = turbines.filter(t => t.status !== 'offline');
+  const totalPower = turbines.reduce((s, t) => s + t.power, 0);
+  const avgWind = activeTurbines.reduce((s, t) => s + t.wind, 0) / activeTurbines.length;
+  const warnings = turbines.filter(t => t.status === 'warning').length;
+
+  document.getElementById('w-kpi-power').innerHTML = `${totalPower.toFixed(1)}<span class="unit">MW</span>`;
+  document.getElementById('w-kpi-active').innerHTML = `${activeTurbines.length}<span class="unit">/ 10</span>`;
+  document.getElementById('w-kpi-wind').innerHTML = `${avgWind.toFixed(1)}<span class="unit">m/s</span>`;
+  document.getElementById('w-kpi-latency').innerHTML = `12<span class="unit">ms</span>`;
+  document.getElementById('w-kpi-warn').innerHTML = `${warnings + 1}`;
+}
+
+// ════════════════════════════════════════════════
+//  SOLAR: INIT
+// ════════════════════════════════════════════════
+
+let selectedInverter = 0;
+
+function initSolarPanelGrid() {
+  const grid = document.getElementById('panelGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 18; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'panel-cell' + (i >= 15 ? ' offline' : '');
+    grid.appendChild(cell);
+  }
+}
+
+function initSolarInvMap() {
+  const row = document.getElementById('invMapRow');
+  row.innerHTML = '';
+  inverters.forEach((inv, i) => {
+    const el = document.createElement('div');
+    el.className = `inv-marker ${inv.status === 'warning' ? 'warning' : 'online'}`;
+    el.textContent = inv.id;
+    el.addEventListener('click', () => selectInverter(i));
+    row.appendChild(el);
+  });
+}
+
+function initSolarInvList() {
+  const el = document.getElementById('s-inv-list');
+  el.innerHTML = '';
+  inverters.forEach((inv, i) => {
+    const isLow = inv.pct < 60;
+    const row = document.createElement('div');
+    row.className = `inv-row${isLow ? ' low' : ''}`;
+    row.id = `sinv-${i}`;
+    row.innerHTML = `
+      <div class="inv-row-id">${inv.id}</div>
+      <div class="modbus-tag">MB-RTU</div>
+      <div class="inv-temp">${inv.temp}°C</div>
+      <div class="inv-progress">
+        <div class="inv-progress-bar ${isLow ? 'low' : 'normal'}" style="width:${inv.pct}%"></div>
+      </div>
+      <div class="inv-mw">${inv.mw.toFixed(2)} MW</div>
+      <div class="status-dot ${inv.status}"></div>
+    `;
+    row.addEventListener('click', () => selectInverter(i));
+    el.appendChild(row);
+  });
+  selectInverter(0);
+}
+
+function selectInverter(i) {
+  selectedInverter = i;
+  const inv = inverters[i];
+  document.querySelectorAll('.inv-row').forEach((r, ri) => {
+    r.classList.toggle('selected', ri === i);
+  });
+  document.getElementById('s-detail-badge').textContent = `${inv.id} Seçili`;
+  updatePRRing(inv.pct);
+}
+
+function updatePRRing(pct) {
+  const circumference = 226.2;
+  const offset = circumference - (circumference * pct / 100);
+  document.getElementById('prRing').style.strokeDashoffset = offset;
+  document.getElementById('prVal').textContent = pct;
+}
+
+function initSolarDailyChart() {
+  const el = document.getElementById('s-daily-chart');
+  el.innerHTML = '';
+  const hours = ['06','07','08','09','10','11','12','13','14','15','16','17','18','19'];
+  const profile = [0.02, 0.08, 0.18, 0.35, 0.55, 0.78, 0.95, 0.92, 0.88, 0.75, 0.55, 0.32, 0.12, 0.03];
+  const max = 2.2;
+  hours.forEach((h, i) => {
+    const val = profile[i] * max;
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const bar = document.createElement('div');
+    bar.className = `bar solar-bar${i === hours.length - 1 ? ' today' : ''}`;
+    bar.style.height = (profile[i] * 100) + '%';
+    bar.title = `${h}:00 – ${val.toFixed(2)} MW`;
+    col.appendChild(bar);
+    el.appendChild(col);
+  });
+}
+
+function initSolarTable() {
+  const tbody = document.getElementById('s-table-body');
+  tbody.innerHTML = '';
+  inverters.forEach(inv => {
+    const isLow = inv.pct < 60;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${inv.id}</td>
+      <td>${inv.mw.toFixed(2)} MW</td>
+      <td style="${isLow ? 'color:var(--orange);font-weight:600;' : ''}">${inv.pct}%</td>
+      <td style="${inv.temp > 60 ? 'color:var(--orange);font-weight:600;' : ''}">${inv.temp}°C</td>
+      <td><span class="status-badge ${inv.status === 'warning' ? 'warning' : 'online'}">${inv.status === 'warning' ? 'Uyarı' : 'Çevrimiçi'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function initSolarEvents() {
+  const el = document.getElementById('s-event-list');
+  el.innerHTML = '';
+  solarEvents.forEach(ev => {
+    el.innerHTML += `
+      <div class="event-item">
+        <div class="event-dot ${ev.color}"></div>
+        <div class="event-content">
+          <div class="event-msg">${ev.msg}</div>
+          <div class="event-time">${ev.time}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function initSolarNet() {
+  const el = document.getElementById('s-net-rows');
+  el.innerHTML = `
+    <div class="net-row">
+      <div class="net-label">Gateway</div>
+      <div class="net-value green">GTW-SOL ● Aktif</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Protokol</div>
+      <div class="net-value">RS-485 / Modbus RTU</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Baud Rate</div>
+      <div class="net-value">9600 bps</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">RSSI</div>
+      <div class="net-value">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="signal-bars">
+            <div class="active"></div><div class="active"></div><div class="active"></div><div class="active"></div>
+          </div>
+          -58 dBm
+        </div>
+      </div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Paket Kaybı</div>
+      <div class="net-value green">0.1%</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">Uptime</div>
+      <div class="net-value">99.97%</div>
+    </div>
+    <div class="net-row">
+      <div class="net-label">EPDK Senkron</div>
+      <div class="net-value green">● Bağlı</div>
+    </div>
+  `;
+}
+
+function initSolarKPIs() {
+  const totalPower = inverters.reduce((s, i) => s + i.mw, 0);
+  document.getElementById('s-kpi-power').innerHTML = `${totalPower.toFixed(2)}<span class="unit">MW</span>`;
+  document.getElementById('s-kpi-daily').innerHTML = `7.42<span class="unit">MWh</span>`;
+  document.getElementById('s-kpi-irr').innerHTML = `843<span class="unit">W/m²</span>`;
+  document.getElementById('s-kpi-pr').innerHTML = `81<span class="unit">%</span>`;
+  document.getElementById('s-kpi-inv').innerHTML = `5<span class="unit">/ 6</span>`;
+}
+
+function initWeather() {
+  document.getElementById('s-paneltemp').textContent = '54 °C';
+  document.getElementById('s-ambtemp').textContent = '28 °C';
+  document.getElementById('s-irr2').textContent = '843 W/m²';
+  document.getElementById('s-hum').textContent = '31 %';
+  document.getElementById('s-wind2').textContent = '3.1 m/s';
+}
+
+// ════════════════════════════════════════════════
+//  LIVE UPDATE (every 3 seconds)
+// ════════════════════════════════════════════════
+
+function jitter(val, range, decimals = 1) {
+  const n = val + (Math.random() - 0.5) * range;
+  return parseFloat(n.toFixed(decimals));
+}
+
+function updateWindLive() {
+  turbines.forEach(t => {
+    if (t.status === 'offline') return;
+    t.power = Math.max(0.1, jitter(t.power, 0.3));
+    t.wind  = Math.max(0.5, jitter(t.wind, 0.4));
+    if (t.status === 'warning') {
+      t.vib = Math.max(3.0, jitter(t.vib, 0.2));
+    } else {
+      t.vib = Math.max(0.3, jitter(t.vib, 0.1));
+    }
+    t.temp = Math.max(30, jitter(t.temp, 1, 0));
+  });
+
+  // Update node cards
+  turbines.forEach((t, i) => {
+    const card = document.getElementById(`wnode-${i}`);
+    if (!card) return;
+    const metricEl = card.querySelector('.node-metric');
+    const subsEl   = card.querySelector('.node-subs');
+    const fillEl   = card.querySelector('.node-fill-bar');
+    if (metricEl) metricEl.innerHTML = `${t.status === 'offline' ? '—' : t.power.toFixed(1)}<span style="font-size:10px;color:var(--gray-500);margin-left:2px;">MW</span>`;
+    if (subsEl)   subsEl.innerHTML   = `<span>${t.status === 'offline' ? '— m/s' : t.wind.toFixed(1) + ' m/s'}</span><span>${t.status === 'offline' ? '—' : t.vib.toFixed(1) + ' mm/s'}</span>`;
+    if (fillEl)   fillEl.style.width = (t.status === 'offline' ? 0 : Math.round((t.power / 3.5) * 100)) + '%';
+  });
+
+  // Update detail panel
+  const t = turbines[selectedTurbine];
+  document.getElementById('w-d-power').textContent = t.status === 'offline' ? '0.0' : t.power.toFixed(1);
+  document.getElementById('w-d-wind').textContent  = t.status === 'offline' ? '0.0' : t.wind.toFixed(1);
+  document.getElementById('w-d-vib').textContent   = t.status === 'offline' ? '0.0' : t.vib.toFixed(1);
+  document.getElementById('w-d-temp').textContent  = t.status === 'offline' ? '--' : t.temp;
+  renderMiniChart('w-mini-chart', 'green', t.status === 'offline');
+
+  // Update KPIs
+  initWindKPIs();
+
+  // Update table
+  initWindTable();
+}
+
+function updateSolarLive() {
+  inverters.forEach(inv => {
+    if (inv.id === 'INV-06') {
+      inv.mw  = Math.max(0.1, jitter(inv.mw, 0.02));
+      inv.pct = Math.max(40, Math.min(55, jitter(inv.pct, 2, 0)));
+      inv.temp= Math.max(58, jitter(inv.temp, 1, 0));
+    } else {
+      inv.mw  = Math.max(0.2, jitter(inv.mw, 0.03));
+      inv.pct = Math.max(60, Math.min(97, jitter(inv.pct, 2, 0)));
+      inv.temp= Math.max(40, jitter(inv.temp, 1, 0));
+    }
+  });
+
+  // Re-render inverter list rows
+  inverters.forEach((inv, i) => {
+    const row = document.getElementById(`sinv-${i}`);
+    if (!row) return;
+    const isLow = inv.pct < 60;
+    row.querySelector('.inv-temp').textContent = `${inv.temp}°C`;
+    row.querySelector('.inv-progress-bar').style.width = inv.pct + '%';
+    row.querySelector('.inv-mw').textContent = `${inv.mw.toFixed(2)} MW`;
+  });
+
+  // Update ring
+  updatePRRing(inverters[selectedInverter].pct);
+
+  // Update weather with jitter
+  const irr  = jitter(843, 10, 0);
+  document.getElementById('s-irr2').textContent     = `${irr} W/m²`;
+  document.getElementById('s-paneltemp').textContent = `${jitter(54, 1, 0)} °C`;
+  document.getElementById('s-ambtemp').textContent   = `${jitter(28, 0.5, 0)} °C`;
+  document.getElementById('s-hum').textContent        = `${jitter(31, 1, 0)} %`;
+  document.getElementById('s-wind2').textContent      = `${jitter(3.1, 0.2)} m/s`;
+
+  // KPIs
+  initSolarKPIs();
+  document.getElementById('s-kpi-irr').innerHTML = `${irr}<span class="unit">W/m²</span>`;
+
+  // Table
+  initSolarTable();
+}
+
+// ════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════
+
+initWindMap();
+initWindNodeGrid();
+initWindMonthlyChart();
+initWindEvents();
+initWindNet();
+initWindKPIs();
+
+initSolarPanelGrid();
+initSolarInvMap();
+initSolarInvList();
+initSolarDailyChart();
+initSolarEvents();
+initSolarNet();
+initSolarKPIs();
+initWeather();
+
+setInterval(() => {
+  updateWindLive();
+  updateSolarLive();
+}, 3000);
+
+</script>
+</body>
+</html>
